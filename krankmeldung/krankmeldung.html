@@ -36,7 +36,7 @@ fieldset{border:0;margin:0;padding:0;min-width:0}
 fieldset.f legend{margin-bottom:6px}
 .hint{color:var(--muted);font-size:.86rem}
 .req::after{content:" *";color:var(--accent)}
-input[type=text],input[type=date],input[type=number],select,textarea{
+input[type=text],input[type=date],input[type=time],input[type=number],select,textarea{
   width:100%;box-sizing:border-box;font:inherit;color:var(--fg);background:var(--bg);
   border:1.5px solid var(--line);border-radius:10px;padding:12px;min-height:48px}
 textarea{min-height:80px;resize:vertical}
@@ -99,6 +99,18 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:22px}
           <label class="opt"><input type="radio" name="unfallort" value="in der Freizeit"><span>In der Freizeit</span></label>
         </div>
       </fieldset>
+      <div class="sub" id="unfallDetails" style="border:0;padding:0">
+      <div class="f" id="f-unfallWo"><label for="unfallWo" class="req">Wo ist es passiert?</label><input type="text" id="unfallWo" placeholder="z. B. Hotel Euler Basel, Zimmer 214, oder Bahnhofstrasse Zürich"></div>
+      <div class="row">
+        <div class="f" id="f-unfallDatum"><label for="unfallDatum" class="req">Datum des Unfalls</label><input type="date" id="unfallDatum"></div>
+        <div class="f" id="f-unfallZeit"><label for="unfallZeit" class="req">Uhrzeit</label><input type="time" id="unfallZeit"></div>
+      </div>
+      <div class="f" id="f-koerperteil"><label for="koerperteil" class="req">Welcher Körperteil ist betroffen?</label><input type="text" id="koerperteil" placeholder="z. B. rechte Hand, linkes Knie, Rücken"></div>
+      <div class="row">
+        <div class="f" id="f-arztName"><label for="arztName" class="req">Erstbehandelnder Arzt, Name</label><input type="text" id="arztName" placeholder="z. B. Dr. Muster oder Notfall Unispital"></div>
+        <div class="f" id="f-arztOrt"><label for="arztOrt" class="req">Ort des Arztes</label><input type="text" id="arztOrt"></div>
+      </div>
+      </div>
       <p class="notice">AAAB meldet Unfälle sofort der Unfallversicherung. Bitte senden Sie dieses Formular heute noch.</p>
     </div>
 
@@ -220,9 +232,10 @@ document.querySelectorAll('input[name=art]').forEach(e => e.onchange = artWechse
 function artWechsel(){
   const folge = radio('art') === 'folgezeugnis';
   $('artHint').hidden = !folge;
+  $('unfallDetails').hidden = folge;
   if (!folge && !$('von').value && $('seit').value) $('von').value = $('seit').value;
 }
-$('seit').onchange = () => { if (radio('art') === 'erstmeldung' && !$('von').value) $('von').value = $('seit').value; };
+$('seit').onchange = () => { if (!$('unfallDatum').value) $('unfallDatum').value = $('seit').value; if (radio('art') === 'erstmeldung' && !$('von').value) $('von').value = $('seit').value; };
 
 /* Vorausfüllen über den Link, zum Beispiel ?art=folge&vorname=Ana&nachname=Muster&objekt=Hotel%20Euler&seit=2026-12-01 */
 (function(){
@@ -292,7 +305,9 @@ function pruefen(){
   const fehler = [];
   const mark = (id, bad) => { $(id).classList.toggle('bad', bad); if (bad) fehler.push(id); };
   mark('f-grund', !radio('grund'));
-  if (radio('grund') === 'Unfall') mark('f-unfallort', !radio('unfallort')); else $('f-unfallort').classList.remove('bad');
+  const unfallFelder = ['unfallWo','unfallDatum','unfallZeit','koerperteil','arztName','arztOrt'];
+  if (radio('grund') === 'Unfall'){ mark('f-unfallort', !radio('unfallort')); if (radio('art') === 'erstmeldung') unfallFelder.forEach(k => mark('f-' + k, !v(k))); else unfallFelder.forEach(k => $('f-' + k).classList.remove('bad')); }
+  else { $('f-unfallort').classList.remove('bad'); unfallFelder.forEach(k => $('f-' + k).classList.remove('bad')); }
   mark('f-vorname', !v('vorname'));
   mark('f-nachname', !v('nachname'));
   mark('f-ort', !v('ort'));
@@ -341,6 +356,7 @@ $('sendBtn').onclick = async () => {
     const eintrag = {
       art: radio('art') || 'erstmeldung', grund: radio('grund') || 'Krankheit',
       unfall_ort: radio('grund') === 'Unfall' ? radio('unfallort') || null : null,
+      ...(radio('grund') === 'Unfall' && radio('art') === 'erstmeldung' ? { unfall_wo: v('unfallWo') || null, unfall_datum: v('unfallDatum') || null, unfall_zeit: v('unfallZeit') || null, koerperteil: v('koerperteil') || null, arzt_name: v('arztName') || null, arzt_ort: v('arztOrt') || null } : {}),
       vorname: v('vorname'), nachname: v('nachname'), objekt, ort: ortWert(),
       arbeitsunfaehig_seit: v('seit') || new Date().toISOString().slice(0,10),
       zeugnis_von: v('von') || null, zeugnis_bis: v('bis') || null, grad,
@@ -370,6 +386,7 @@ async function benachrichtigen(e, pfade){
       'Eingang': pad(d.getDate()) + '.' + pad(d.getMonth()+1) + '.' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()),
       'Grund': e.grund + (unfall && e.unfall_ort ? ' (' + e.unfall_ort + ')' : ''),
       'Name': name, 'Objekt': e.objekt, 'Ort': e.ort,
+      ...(unfall ? { 'Unfall wo': e.unfall_wo || '', 'Unfall wann': datumCH(e.unfall_datum) + (e.unfall_zeit ? ', ' + e.unfall_zeit + ' Uhr' : ''), 'Betroffener Körperteil': e.koerperteil || '', 'Erstbehandelnder Arzt': (e.arzt_name || '') + (e.arzt_ort ? ', ' + e.arzt_ort : '') } : {}),
       'Arbeitsunfähig seit': datumCH(e.arbeitsunfaehig_seit),
       'Zeugnis gültig': datumCH(e.zeugnis_von) + ' bis ' + datumCH(e.zeugnis_bis),
       'Grad': e.grad ? e.grad + ' %' : 'keine Angabe',
