@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>AAAB Krankmeldung</title>
+<style>
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/atkinson-hyperlegible-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/atkinson-hyperlegible-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(../assets/atkinson-hyperlegible-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(../assets/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* Layout wie die anderen AAAB Formulare. Keine Google-Schriften. */
+:root{
+  --bg:#f3f6fa; --card:#ffffff; --fg:#14243a; --muted:#5a6b80; --line:#d5dee9;
+  --accent:#1f5fae; --accent-ink:#ffffff; --soft:#e6eef8; --err:#b3261e; --ok:#1d7a46; --warn:#9a4a00; --warn-bg:#ffedd5;
+  --font:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1722; --card:#172232; --fg:#e7eef7; --muted:#9fb0c4; --line:#2c3c52;
+  --accent:#6ea6ea; --accent-ink:#0b1420; --soft:#1e2e44; --err:#f2a39d; --ok:#7ccf9f; --warn:#fdba74; --warn-bg:#3b2410; color-scheme:dark}}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:17px;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding:14px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+header .t b{font-size:1.45rem;line-height:1.2;display:block}
+header .t span{color:var(--muted);font-size:.9rem}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 18px;margin-top:12px;display:grid;gap:18px}
+.step h1{margin:0;font-size:1.3rem;line-height:1.25}
+.step p{margin:0}
+.lead{color:var(--muted)}
+.f{display:grid;gap:6px;min-width:0}
+.f>label,.f legend{font-weight:700;font-size:.98rem;padding:0}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset.f legend{margin-bottom:6px}
+.hint{color:var(--muted);font-size:.86rem}
+.req::after{content:" *";color:var(--accent)}
+input[type=text],input[type=date],input[type=number],select,textarea{
+  width:100%;box-sizing:border-box;font:inherit;color:var(--fg);background:var(--bg);
+  border:1.5px solid var(--line);border-radius:10px;padding:12px;min-height:48px}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:1px;border-color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:460px){.row{grid-template-columns:1fr}}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0;margin:0}
+.opt span{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border:1.5px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer}
+.opt input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.opt input:focus-visible+span{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent)}
+.f.bad input,.f.bad select{border-color:var(--err)}
+.f.bad .opt span{border-color:var(--err)}
+.f.bad>label,.f.bad>legend{color:var(--err)}
+.sub{border-left:3px solid var(--soft);padding-left:14px;display:grid;gap:14px}
+.err{color:var(--err);font-weight:700}
+.btn{font:inherit;font-weight:700;border-radius:10px;min-height:48px;padding:0 20px;border:1.5px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.send{min-height:56px;font-size:1.1rem;width:100%}
+.btn:disabled{opacity:.6;cursor:default}
+.notice{margin:0;padding:12px 14px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-weight:700;border:1.5px solid var(--warn)}
+.info{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:.95rem}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.thumb{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);aspect-ratio:3/4;display:grid;place-items:center;font-size:.85rem;color:var(--muted);text-align:center;padding:4px}
+.thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.thumb button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:18px;cursor:pointer}
+.upl{display:flex;gap:10px;flex-wrap:wrap}
+.upl label{display:inline-flex;align-items:center;gap:8px}
+.done{color:var(--ok);font-weight:700}
+footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="t"><b>Krankmeldung</b><span>Für Mitarbeitende · AAAB GmbH</span></div></header>
+
+  <form id="form" novalidate autocomplete="off">
+  <section class="step" id="s1">
+    <p class="lead">Gute Besserung. Bitte füllen Sie dieses Formular aus und fotografieren Sie Ihr Arztzeugnis. Eine Diagnose brauchen wir nicht.</p>
+
+    <fieldset class="f" id="f-art"><legend class="req">Was möchten Sie melden?</legend>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="art" value="erstmeldung" checked><span>Neue Krankmeldung</span></label>
+        <label class="opt"><input type="radio" name="art" value="folgezeugnis"><span>Folgezeugnis (Verlängerung)</span></label>
+      </div>
+      <span class="hint" id="artHint" hidden>Bitte geben Sie unten den ersten Tag an, seit dem Sie arbeitsunfähig sind. So ordnen wir das neue Zeugnis Ihrem Fall zu.</span>
+    </fieldset>
+
+    <fieldset class="f" id="f-grund"><legend class="req">Grund</legend>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="grund" value="Krankheit"><span>Krankheit</span></label>
+        <label class="opt"><input type="radio" name="grund" value="Unfall"><span>Unfall</span></label>
+      </div>
+    </fieldset>
+    <div class="sub" id="unfallBox" hidden>
+      <fieldset class="f" id="f-unfallort"><legend class="req">Wo ist der Unfall passiert?</legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="unfallort" value="bei der Arbeit"><span>Bei der Arbeit</span></label>
+          <label class="opt"><input type="radio" name="unfallort" value="in der Freizeit"><span>In der Freizeit</span></label>
+        </div>
+      </fieldset>
+      <p class="notice">AAAB meldet Unfälle sofort der Unfallversicherung. Bitte senden Sie dieses Formular heute noch.</p>
+    </div>
+
+    <div class="row">
+      <div class="f" id="f-vorname"><label for="vorname" class="req">Vorname</label><input type="text" id="vorname" autocomplete="given-name"></div>
+      <div class="f" id="f-nachname"><label for="nachname" class="req">Nachname</label><input type="text" id="nachname" autocomplete="family-name"></div>
+    </div>
+    <div class="f" id="f-objekt"><label for="objekt" class="req">Objekt</label>
+      <select id="objekt"><option value="">Bitte wählen</option></select>
+    </div>
+    <div class="f" id="f-objektAnders" hidden><label for="objektAnders" class="req">Welches Objekt?</label><input type="text" id="objektAnders"></div>
+    <div class="f" id="f-ort"><label for="ort" class="req">Ort</label><input type="text" id="ort"></div>
+  </section>
+
+  <section class="step" id="s2">
+    <h1>Arbeitsunfähigkeit</h1>
+    <div class="f" id="f-seit"><label for="seit" class="req">Arbeitsunfähig seit</label><input type="date" id="seit"><span class="hint">Erster Tag, an dem Sie nicht arbeiten konnten.</span></div>
+    <div class="row">
+      <div class="f" id="f-von"><label for="von" class="req">Zeugnis gültig von</label><input type="date" id="von"></div>
+      <div class="f" id="f-bis"><label for="bis" class="req">Zeugnis gültig bis</label><input type="date" id="bis"></div>
+    </div>
+    <fieldset class="f" id="f-grad"><legend>Wie viel Prozent arbeitsunfähig?</legend>
+      <div class="opts">
+        <label class="opt"><input type="radio" name="grad" value="100" checked><span>100 %</span></label>
+        <label class="opt"><input type="radio" name="grad" value="50"><span>50 %</span></label>
+        <label class="opt"><input type="radio" name="grad" value="anders"><span>Anderer Wert</span></label>
+      </div>
+      <input type="number" id="gradAnders" min="1" max="99" placeholder="z. B. 30" hidden>
+      <span class="hint">Steht auf dem Arztzeugnis.</span>
+    </fieldset>
+  </section>
+
+  <section class="step" id="s3">
+    <h1>Foto des Arztzeugnisses</h1>
+    <p class="lead">Bitte das ganze Zeugnis gut lesbar fotografieren. Sie können bis zu vier Fotos oder PDF hochladen.</p>
+    <div class="f" id="f-fotos">
+      <div class="upl">
+        <label class="btn"><input type="file" id="cam" accept="image/*" capture="environment" hidden>Foto aufnehmen</label>
+        <label class="btn ghost"><input type="file" id="datei" accept="image/*,application/pdf" multiple hidden>Datei wählen</label>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+    </div>
+    <div class="f"><label for="bemerkung">Bemerkung</label><textarea id="bemerkung" placeholder="Freiwillig, zum Beispiel wann Sie voraussichtlich wieder arbeiten."></textarea><span class="hint">Bitte keine Angaben zur Krankheit.</span></div>
+  </section>
+
+  <section class="step">
+    <p class="err" id="fehlt" hidden>Bitte füllen Sie die rot markierten Felder aus.</p>
+    <p class="err" id="sendErr" hidden>Das Senden hat nicht geklappt. Bitte prüfen Sie Ihre Internetverbindung und tippen Sie nochmals auf Senden.</p>
+    <p id="prog" class="hint" hidden></p>
+    <button type="button" class="btn send" id="sendBtn">Krankmeldung senden</button>
+  </section>
+  </form>
+
+  <section class="step" id="fertig" hidden>
+    <h1 class="done">Danke, Ihre Meldung ist bei AAAB angekommen.</h1>
+    <p>Wir haben Ihre Angaben und Ihr Arztzeugnis erhalten. Gute Besserung.</p>
+    <div class="info" id="folgeInfo">
+      <p><b>Falls Sie ein weiteres Zeugnis bekommen</b></p>
+      <p>Speichern Sie diesen Link. Damit sind Ihre Angaben beim nächsten Mal schon ausgefüllt.</p>
+      <p><button type="button" class="btn ghost" id="copyBtn" style="margin-top:10px">Link kopieren</button> <a class="btn ghost" id="waBtn" style="display:inline-flex;align-items:center;margin-top:10px;text-decoration:none" target="_blank" rel="noopener">Per WhatsApp an mich</a></p>
+    </div>
+  </section>
+
+  <footer>AAAB GmbH · Schaffhauserstrasse 134 · 8152 Glattbrugg · mitarbeiter@aaab.ch</footer>
+</div>
+
+<script>
+/* Testmodus: true = keine Prüfung der Eingaben. Für den echten Einsatz auf false setzen. */
+const TESTMODUS = false;
+const SUPABASE_URL = 'https://ycpqizlhgnxslsifcupe.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InljcHFpemxoZ254c2xzaWZjdXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4OTY1OTYsImV4cCI6MjEwNzQ3MjU5Nn0.tmteEfNrU28O2CLBF_jCwTKYAD-fOBxS1ZUZ7rK-SSo';
+const BENACHRICHTIGUNG_AN = 'mitarbeiter@aaab.ch';
+/* Objekte mit Ort. Neue Objekte hier ergänzen. */
+const OBJEKTE = [
+  ['Parkhotel Bad Zurzach', 'Bad Zurzach'],
+  ['Dorint Airport Hotel Zürich', 'Opfikon'],
+  ['Dorint Hotel an der Messe', 'Basel'],
+  ['HYPERION Hotel Basel', 'Basel'],
+  ['Hotel Euler', 'Basel'],
+  ['Hotel St. Gotthard', 'Zürich'],
+  ['GLANDON Apartments «Zum Schiff»', 'Baden'],
+  ['Hapimag Interlaken', 'Interlaken'],
+  ['Essential by Dorint Interlaken', 'Interlaken'],
+  ['Schloss Rapperswil', 'Rapperswil'],
+  ['AAAB Wäscherei', 'Glattbrugg'],
+  ['Anderes Objekt', '']
+];
+const $ = id => document.getElementById(id);
+const radio = n => (document.querySelector('input[name=' + n + ']:checked') || {}).value || '';
+const v = id => $(id).value.trim();
+
+OBJEKTE.forEach(([o]) => { const op = document.createElement('option'); op.value = op.textContent = o; $('objekt').appendChild(op); });
+$('objekt').onchange = () => {
+  const o = OBJEKTE.find(x => x[0] === $('objekt').value);
+  $('f-objektAnders').hidden = $('objekt').value !== 'Anderes Objekt';
+  if (o && o[1]) $('ort').value = o[1];
+};
+document.querySelectorAll('input[name=grund]').forEach(e => e.onchange = () => { $('unfallBox').hidden = radio('grund') !== 'Unfall'; });
+document.querySelectorAll('input[name=grad]').forEach(e => e.onchange = () => { $('gradAnders').hidden = radio('grad') !== 'anders'; });
+document.querySelectorAll('input[name=art]').forEach(e => e.onchange = artWechsel);
+function artWechsel(){
+  const folge = radio('art') === 'folgezeugnis';
+  $('artHint').hidden = !folge;
+  if (!folge && !$('von').value && $('seit').value) $('von').value = $('seit').value;
+}
+$('seit').onchange = () => { if (radio('art') === 'erstmeldung' && !$('von').value) $('von').value = $('seit').value; };
+
+/* Vorausfüllen über den Link, zum Beispiel ?art=folge&vorname=Ana&nachname=Muster&objekt=Hotel%20Euler&seit=2026-12-01 */
+(function(){
+  const q = new URLSearchParams(location.search);
+  if (q.get('art') === 'folge') document.querySelector('input[name=art][value=folgezeugnis]').checked = true;
+  ['vorname','nachname','ort','seit'].forEach(k => { if (q.get(k)) $(k).value = q.get(k); });
+  if (q.get('grund') === 'Unfall' || q.get('grund') === 'Krankheit') { document.querySelector('input[name=grund][value=' + q.get('grund') + ']').checked = true; $('unfallBox').hidden = q.get('grund') !== 'Unfall'; }
+  if (q.get('objekt')){
+    if (OBJEKTE.some(x => x[0] === q.get('objekt'))) $('objekt').value = q.get('objekt');
+    else { $('objekt').value = 'Anderes Objekt'; $('objektAnders').value = q.get('objekt'); }
+    $('f-objektAnders').hidden = $('objekt').value !== 'Anderes Objekt';
+    if (!q.get('ort')) { const o = OBJEKTE.find(x => x[0] === $('objekt').value); if (o && o[1]) $('ort').value = o[1]; }
+  }
+  artWechsel();
+})();
+
+/* ---------- Fotos ---------- */
+const dateien = [];
+async function verkleinern(file){
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return { blob: file, type: file.type || 'image/jpeg' };
+  try {
+    const bmp = await createImageBitmap(file);
+    const max = 2200, f = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * f); c.height = Math.round(bmp.height * f);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+    return blob ? { blob, type: 'image/jpeg' } : { blob: file, type: file.type };
+  } catch(e){ return { blob: file, type: file.type }; }
+}
+async function hinzufuegen(files){
+  for (const file of files){
+    if (dateien.length >= 4) break;
+    if (file.size > 10 * 1024 * 1024 && !/^image\/(jpeg|png|webp)$/.test(file.type)) { alert('Die Datei ist zu gross (höchstens 10 MB).'); continue; }
+    dateien.push(await verkleinern(file));
+  }
+  zeigen();
+}
+function zeigen(){
+  const box = $('thumbs'); box.innerHTML = '';
+  dateien.forEach((d, i) => {
+    const t = document.createElement('div'); t.className = 'thumb';
+    if (/^image\/(jpeg|png|webp)$/.test(d.type)) { const img = document.createElement('img'); img.src = URL.createObjectURL(d.blob); img.alt = 'Zeugnis ' + (i+1); t.appendChild(img); }
+    else t.textContent = d.type === 'application/pdf' ? 'PDF ' + (i+1) : 'Foto ' + (i+1);
+    const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.setAttribute('aria-label', 'Entfernen');
+    x.onclick = () => { dateien.splice(i, 1); zeigen(); };
+    t.appendChild(x); box.appendChild(t);
+  });
+}
+$('cam').onchange = e => { hinzufuegen([...e.target.files]); e.target.value = ''; };
+$('datei').onchange = e => { hinzufuegen([...e.target.files]); e.target.value = ''; };
+
+/* ---------- Prüfen ---------- */
+function pruefen(){
+  const fehler = [];
+  const mark = (id, bad) => { $(id).classList.toggle('bad', bad); if (bad) fehler.push(id); };
+  mark('f-grund', !radio('grund'));
+  if (radio('grund') === 'Unfall') mark('f-unfallort', !radio('unfallort')); else $('f-unfallort').classList.remove('bad');
+  mark('f-vorname', !v('vorname'));
+  mark('f-nachname', !v('nachname'));
+  mark('f-objekt', !v('objekt'));
+  if (v('objekt') === 'Anderes Objekt') mark('f-objektAnders', !v('objektAnders'));
+  mark('f-ort', !v('ort'));
+  mark('f-seit', !v('seit'));
+  mark('f-von', !v('von'));
+  mark('f-bis', !v('bis') || (v('von') && v('bis') < v('von')));
+  mark('f-grad', radio('grad') === 'anders' && !(+v('gradAnders') > 0));
+  mark('f-fotos', !dateien.length);
+  return fehler;
+}
+const datumCH = s => s ? s.split('-').reverse().join('.') : '';
+function plusTage(s, n){ const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0,10); }
+function ordnerName(){
+  const clean = x => x.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30) || 'x';
+  const d = new Date(), pad = n => String(n).padStart(2,'0');
+  return 'krank-' + d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + '_' + clean(v('nachname')) + '_' + clean(v('vorname')) + '_' + Math.random().toString(36).slice(2,8);
+}
+const hdr = { 'apikey': SUPABASE_ANON, 'Authorization': 'Bearer ' + SUPABASE_ANON };
+
+/* ---------- Senden ---------- */
+let gesendet = false;
+$('sendBtn').onclick = async () => {
+  if (gesendet) return;
+  $('sendErr').hidden = true;
+  const fehler = TESTMODUS ? [] : pruefen();
+  $('fehlt').hidden = !fehler.length;
+  if (fehler.length){ $(fehler[0]).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  const btn = $('sendBtn'); btn.disabled = true; btn.textContent = 'Wird gesendet …';
+  try {
+    const ordner = ordnerName(), pfade = [];
+    for (let i = 0; i < dateien.length; i++){
+      const d = dateien[i];
+      $('prog').hidden = false; $('prog').textContent = 'Zeugnis wird hochgeladen ' + (i+1) + '/' + dateien.length;
+      const ext = d.type === 'application/pdf' ? 'pdf' : d.type === 'image/png' ? 'png' : d.type.includes('heic') ? 'heic' : d.type.includes('heif') ? 'heif' : d.type === 'image/webp' ? 'webp' : 'jpg';
+      const pfad = ordner + '/zeugnis-' + (i+1) + '.' + ext;
+      const r = await fetch(SUPABASE_URL + '/storage/v1/object/zeugnisse/' + pfad, { method: 'POST', headers: { ...hdr, 'Content-Type': d.type || 'image/jpeg', 'x-upsert': 'false' }, body: d.blob });
+      if (!r.ok) throw new Error('upload ' + r.status);
+      pfade.push(pfad);
+    }
+    $('prog').hidden = true;
+    const objekt = v('objekt') === 'Anderes Objekt' ? v('objektAnders') : v('objekt');
+    const grad = radio('grad') === 'anders' ? parseInt(v('gradAnders'), 10) || null : parseInt(radio('grad'), 10) || null;
+    const eintrag = {
+      art: radio('art') || 'erstmeldung', grund: radio('grund') || 'Krankheit',
+      unfall_ort: radio('grund') === 'Unfall' ? radio('unfallort') || null : null,
+      vorname: v('vorname'), nachname: v('nachname'), objekt, ort: v('ort'),
+      arbeitsunfaehig_seit: v('seit') || new Date().toISOString().slice(0,10),
+      zeugnis_von: v('von') || null, zeugnis_bis: v('bis') || null, grad,
+      zeugnis_dateien: pfade, bemerkung: v('bemerkung') || null
+    };
+    const r = await fetch(SUPABASE_URL + '/rest/v1/krankmeldungen', { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify(eintrag) });
+    if (!r.ok) throw new Error('db ' + r.status);
+    gesendet = true;
+    await benachrichtigen(eintrag, pfade);
+    fertig(eintrag);
+  } catch(e){
+    btn.disabled = false; btn.textContent = 'Krankmeldung senden'; $('prog').hidden = true; $('sendErr').hidden = false;
+  }
+};
+/* E-Mail an AAAB über FormSubmit. Fehler hier stoppen das Senden nicht. */
+async function benachrichtigen(e, pfade){
+  try {
+    let links = [];
+    try { const r = await fetch(SUPABASE_URL + '/functions/v1/zeugnis', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pfade }) }); if (r.ok) links = (await r.json()).links || []; } catch(x){}
+    const name = (e.vorname + ' ' + e.nachname).trim();
+    const unfall = e.grund === 'Unfall';
+    const d = new Date(), pad = n => String(n).padStart(2,'0');
+    const daten = {
+      _subject: (unfall ? 'UNFALL, sofort UVG melden: ' : e.art === 'folgezeugnis' ? 'Folgezeugnis: ' : 'Krankmeldung: ') + name + ', ' + e.objekt,
+      _template: 'table', _captcha: 'false',
+      'Meldung': e.art === 'folgezeugnis' ? 'Folgezeugnis (Verlängerung)' : 'Neue Krankmeldung',
+      'Eingang': pad(d.getDate()) + '.' + pad(d.getMonth()+1) + '.' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()),
+      'Grund': e.grund + (unfall && e.unfall_ort ? ' (' + e.unfall_ort + ')' : ''),
+      'Name': name, 'Objekt': e.objekt, 'Ort': e.ort,
+      'Arbeitsunfähig seit': datumCH(e.arbeitsunfaehig_seit),
+      'Zeugnis gültig': datumCH(e.zeugnis_von) + ' bis ' + datumCH(e.zeugnis_bis),
+      'Grad': e.grad ? e.grad + ' %' : 'keine Angabe',
+      'Anmeldung Versicherung ab': unfall ? 'sofort (UVG)' : datumCH(plusTage(e.arbeitsunfaehig_seit, 29)) + ' (KKTG)',
+      'Bemerkung': e.bemerkung || 'keine'
+    };
+    links.forEach((l, i) => daten['Zeugnis ' + (i+1) + ' ansehen'] = l);
+    if (!links.length) daten['Zeugnis'] = 'Link nicht verfügbar, siehe Liste';
+    daten['Liste'] = 'Alle Krankmeldungen über den Knopf «Liste herunterladen».';
+    await fetch('https://formsubmit.co/ajax/' + BENACHRICHTIGUNG_AN, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body: JSON.stringify(daten) });
+  } catch(x){}
+}
+function fertig(e){
+  $('form').hidden = true; $('fertig').hidden = false; window.scrollTo(0, 0);
+  const q = new URLSearchParams({ art: 'folge', vorname: e.vorname, nachname: e.nachname, objekt: e.objekt, ort: e.ort, seit: e.arbeitsunfaehig_seit, grund: e.grund });
+  const link = location.origin + location.pathname + '?' + q.toString();
+  $('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(link); $('copyBtn').textContent = 'Link kopiert'; } catch(x){ prompt('Link kopieren', link); } };
+  $('waBtn').href = 'https://wa.me/?text=' + encodeURIComponent('Mein Link für das nächste Arztzeugnis bei AAAB: ' + link);
+}
+</script>
+</body>
+</html>

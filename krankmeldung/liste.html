@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AAAB Krankmeldungen · Liste</title>
+<style>
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/atkinson-hyperlegible-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:400;font-display:swap;src:url(../assets/atkinson-hyperlegible-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(../assets/atkinson-hyperlegible-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-weight:700;font-display:swap;src:url(../assets/atkinson-hyperlegible-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+body{margin:0;background:#f3f6fa;color:#14243a;font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.5}
+.wrap{max-width:520px;margin:40px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #d5dee9;border-radius:14px;padding:22px 18px;display:grid;gap:16px}
+h1{margin:0;font-size:1.35rem}
+p{margin:0}
+.muted{color:#5a6b80;font-size:.9rem}
+input{font:inherit;width:100%;box-sizing:border-box;border:1.5px solid #d5dee9;border-radius:10px;padding:12px;min-height:48px}
+.btn{font:inherit;font-weight:700;border-radius:10px;min-height:56px;padding:0 20px;border:0;background:#1f5fae;color:#fff;cursor:pointer;width:100%;font-size:1.1rem}
+.err{color:#b3261e;font-weight:700}
+a{color:#1f5fae}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="card">
+  <h1>Krankmeldungen AAAB</h1>
+  <p>Hier holen Sie die aktuelle Excel-Liste aller Krankmeldungen. Die Liste wird bei jedem Klick neu erstellt.</p>
+  <div id="codeBox">
+    <label for="code"><b>Zugangscode</b></label>
+    <input id="code" type="password" autocomplete="off">
+    <p class="muted">Der Code wird auf diesem Gerät gespeichert. Nur für HR.</p>
+  </div>
+  <button class="btn" id="laden">Liste herunterladen</button>
+  <p class="err" id="err" hidden></p>
+  <p class="muted"><a href="#" id="vergessen">Code auf diesem Gerät löschen</a></p>
+</div></div>
+<script>
+const URL_LISTE = 'https://ycpqizlhgnxslsifcupe.supabase.co/functions/v1/krankliste';
+const $ = id => document.getElementById(id);
+let gespeichert = ''; try { gespeichert = localStorage.getItem('aaab_krank_code') || ''; } catch(e){}
+if (gespeichert){ $('code').value = gespeichert; $('codeBox').hidden = true; }
+$('vergessen').onclick = e => { e.preventDefault(); try { localStorage.removeItem('aaab_krank_code'); } catch(x){} $('code').value = ''; $('codeBox').hidden = false; };
+$('laden').onclick = async () => {
+  const k = $('code').value.trim(); $('err').hidden = true;
+  if (!k){ $('codeBox').hidden = false; $('err').textContent = 'Bitte den Zugangscode eingeben.'; $('err').hidden = false; return; }
+  $('laden').disabled = true; $('laden').textContent = 'Liste wird erstellt …';
+  try {
+    const r = await fetch(URL_LISTE + '?k=' + encodeURIComponent(k));
+    if (r.status === 403) throw new Error('Der Zugangscode stimmt nicht.');
+    if (!r.ok) throw new Error('Die Liste konnte nicht erstellt werden.');
+    const blob = await r.blob();
+    try { localStorage.setItem('aaab_krank_code', k); } catch(x){}
+    $('codeBox').hidden = true;
+    const a = document.createElement('a'); const heute = new Date().toISOString().slice(0,10);
+    a.href = URL.createObjectURL(blob); a.download = 'AAAB_Krankmeldungen_' + heute + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch(e){ $('err').textContent = e.message; $('err').hidden = false; }
+  $('laden').disabled = false; $('laden').textContent = 'Liste herunterladen';
+};
+</script>
+</body>
+</html>
