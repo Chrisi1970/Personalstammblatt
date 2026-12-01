@@ -78,6 +78,19 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:22px}
   <section class="step" id="s1">
     <p class="lead">Gute Besserung. Bitte füllen Sie dieses Formular aus und fotografieren Sie Ihr Arztzeugnis. Eine Diagnose brauchen wir nicht.</p>
 
+    <div class="row">
+      <div class="f" id="f-vorname"><label for="vorname" class="req">Vorname</label><input type="text" id="vorname" autocomplete="given-name"></div>
+      <div class="f" id="f-nachname"><label for="nachname" class="req">Nachname</label><input type="text" id="nachname" autocomplete="family-name"></div>
+    </div>
+    <div class="f" id="f-ort"><label for="ort" class="req">Arbeitsort</label>
+      <select id="ort"><option value="">Bitte wählen</option></select>
+    </div>
+    <div class="f" id="f-ortAnders" hidden><label for="ortAnders" class="req">Welcher Ort?</label><input type="text" id="ortAnders"></div>
+    <div class="f" id="f-objekt" hidden><label for="objekt" class="req">Objekt</label>
+      <select id="objekt"><option value="">Bitte wählen</option></select>
+    </div>
+    <div class="f" id="f-objektAnders" hidden><label for="objektAnders" class="req">Welches Objekt?</label><input type="text" id="objektAnders"></div>
+
     <fieldset class="f" id="f-art"><legend class="req">Was möchten Sie melden?</legend>
       <div class="opts">
         <label class="opt"><input type="radio" name="art" value="erstmeldung" checked><span>Neue Krankmeldung</span></label>
@@ -114,18 +127,6 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:22px}
       <p class="notice">AAAB meldet Unfälle sofort der Unfallversicherung. Bitte senden Sie dieses Formular heute noch.</p>
     </div>
 
-    <div class="row">
-      <div class="f" id="f-vorname"><label for="vorname" class="req">Vorname</label><input type="text" id="vorname" autocomplete="given-name"></div>
-      <div class="f" id="f-nachname"><label for="nachname" class="req">Nachname</label><input type="text" id="nachname" autocomplete="family-name"></div>
-    </div>
-    <div class="f" id="f-ort"><label for="ort" class="req">Ort</label>
-      <select id="ort"><option value="">Bitte wählen</option></select>
-    </div>
-    <div class="f" id="f-ortAnders" hidden><label for="ortAnders" class="req">Welcher Ort?</label><input type="text" id="ortAnders"></div>
-    <div class="f" id="f-objekt" hidden><label for="objekt" class="req">Objekt</label>
-      <select id="objekt"><option value="">Bitte wählen</option></select>
-    </div>
-    <div class="f" id="f-objektAnders" hidden><label for="objektAnders" class="req">Welches Objekt?</label><input type="text" id="objektAnders"></div>
   </section>
 
   <section class="step" id="s2">
