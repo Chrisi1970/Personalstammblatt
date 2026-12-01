@@ -104,11 +104,14 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:22px}
       <div class="f" id="f-vorname"><label for="vorname" class="req">Vorname</label><input type="text" id="vorname" autocomplete="given-name"></div>
       <div class="f" id="f-nachname"><label for="nachname" class="req">Nachname</label><input type="text" id="nachname" autocomplete="family-name"></div>
     </div>
-    <div class="f" id="f-objekt"><label for="objekt" class="req">Objekt</label>
+    <div class="f" id="f-ort"><label for="ort" class="req">Ort</label>
+      <select id="ort"><option value="">Bitte wählen</option></select>
+    </div>
+    <div class="f" id="f-ortAnders" hidden><label for="ortAnders" class="req">Welcher Ort?</label><input type="text" id="ortAnders"></div>
+    <div class="f" id="f-objekt" hidden><label for="objekt" class="req">Objekt</label>
       <select id="objekt"><option value="">Bitte wählen</option></select>
     </div>
     <div class="f" id="f-objektAnders" hidden><label for="objektAnders" class="req">Welches Objekt?</label><input type="text" id="objektAnders"></div>
-    <div class="f" id="f-ort"><label for="ort" class="req">Ort</label><input type="text" id="ort"></div>
   </section>
 
   <section class="step" id="s2">
@@ -169,10 +172,10 @@ const TESTMODUS = false;
 const SUPABASE_URL = 'https://ycpqizlhgnxslsifcupe.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InljcHFpemxoZ254c2xzaWZjdXBlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE4OTY1OTYsImV4cCI6MjEwNzQ3MjU5Nn0.tmteEfNrU28O2CLBF_jCwTKYAD-fOBxS1ZUZ7rK-SSo';
 const BENACHRICHTIGUNG_AN = 'mitarbeiter@aaab.ch';
-/* Objekte mit Ort. Neue Objekte hier ergänzen. */
+/* Objekte mit Ort. Neue Objekte hier ergänzen, der Ort erscheint dann automatisch in der Ortsauswahl. */
 const OBJEKTE = [
   ['Parkhotel Bad Zurzach', 'Bad Zurzach'],
-  ['Dorint Airport Hotel Zürich', 'Opfikon'],
+  ['Dorint Airport Hotel Zürich', 'Zürich'],
   ['Dorint Hotel an der Messe', 'Basel'],
   ['HYPERION Hotel Basel', 'Basel'],
   ['Hotel Euler', 'Basel'],
@@ -181,19 +184,32 @@ const OBJEKTE = [
   ['Hapimag Interlaken', 'Interlaken'],
   ['Essential by Dorint Interlaken', 'Interlaken'],
   ['Schloss Rapperswil', 'Rapperswil'],
-  ['AAAB Wäscherei', 'Glattbrugg'],
-  ['Anderes Objekt', '']
+  ['AAAB Wäscherei', 'Glattbrugg']
 ];
 const $ = id => document.getElementById(id);
 const radio = n => (document.querySelector('input[name=' + n + ']:checked') || {}).value || '';
 const v = id => $(id).value.trim();
 
-OBJEKTE.forEach(([o]) => { const op = document.createElement('option'); op.value = op.textContent = o; $('objekt').appendChild(op); });
-$('objekt').onchange = () => {
-  const o = OBJEKTE.find(x => x[0] === $('objekt').value);
-  $('f-objektAnders').hidden = $('objekt').value !== 'Anderes Objekt';
-  if (o && o[1]) $('ort').value = o[1];
-};
+/* Zuerst den Ort wählen, danach erscheinen die Objekte an diesem Ort */
+const ORTE = [...new Set(OBJEKTE.map(x => x[1]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'de'));
+const ANDERER_ORT = 'Anderer Ort', ANDERES_OBJEKT = 'Anderes Objekt';
+[...ORTE, ANDERER_ORT].forEach(o => { const op = document.createElement('option'); op.value = op.textContent = o; $('ort').appendChild(op); });
+function objekteZeigen(){
+  const ort = $('ort').value, sel = $('objekt'), vorher = sel.value;
+  sel.innerHTML = '<option value="">Bitte wählen</option>';
+  const liste = OBJEKTE.filter(x => x[1] && x[1] === ort).map(x => x[0]);
+  [...liste, ANDERES_OBJEKT].forEach(o => { const op = document.createElement('option'); op.value = op.textContent = o; sel.appendChild(op); });
+  if (liste.length === 1) sel.value = liste[0];
+  else if ([...liste, ANDERES_OBJEKT].includes(vorher)) sel.value = vorher;
+  const anderer = ort === ANDERER_ORT;
+  $('f-ortAnders').hidden = !anderer;
+  $('f-objekt').hidden = !ort || anderer;
+  $('f-objektAnders').hidden = !(anderer || sel.value === ANDERES_OBJEKT);
+}
+$('ort').onchange = objekteZeigen;
+$('objekt').onchange = () => { $('f-objektAnders').hidden = !($('ort').value === ANDERER_ORT || $('objekt').value === ANDERES_OBJEKT); };
+const ortWert = () => $('ort').value === ANDERER_ORT ? v('ortAnders') : v('ort');
+const objektWert = () => ($('ort').value === ANDERER_ORT || $('objekt').value === ANDERES_OBJEKT) ? v('objektAnders') : v('objekt');
 document.querySelectorAll('input[name=grund]').forEach(e => e.onchange = () => { $('unfallBox').hidden = radio('grund') !== 'Unfall'; });
 document.querySelectorAll('input[name=grad]').forEach(e => e.onchange = () => { $('gradAnders').hidden = radio('grad') !== 'anders'; });
 document.querySelectorAll('input[name=art]').forEach(e => e.onchange = artWechsel);
@@ -208,13 +224,18 @@ $('seit').onchange = () => { if (radio('art') === 'erstmeldung' && !$('von').val
 (function(){
   const q = new URLSearchParams(location.search);
   if (q.get('art') === 'folge') document.querySelector('input[name=art][value=folgezeugnis]').checked = true;
-  ['vorname','nachname','ort','seit'].forEach(k => { if (q.get(k)) $(k).value = q.get(k); });
+  ['vorname','nachname','seit'].forEach(k => { if (q.get(k)) $(k).value = q.get(k); });
   if (q.get('grund') === 'Unfall' || q.get('grund') === 'Krankheit') { document.querySelector('input[name=grund][value=' + q.get('grund') + ']').checked = true; $('unfallBox').hidden = q.get('grund') !== 'Unfall'; }
-  if (q.get('objekt')){
-    if (OBJEKTE.some(x => x[0] === q.get('objekt'))) $('objekt').value = q.get('objekt');
-    else { $('objekt').value = 'Anderes Objekt'; $('objektAnders').value = q.get('objekt'); }
-    $('f-objektAnders').hidden = $('objekt').value !== 'Anderes Objekt';
-    if (!q.get('ort')) { const o = OBJEKTE.find(x => x[0] === $('objekt').value); if (o && o[1]) $('ort').value = o[1]; }
+  const qo = q.get('objekt') || '', bekannt = OBJEKTE.find(x => x[0] === qo);
+  const qort = q.get('ort') || (bekannt ? bekannt[1] : '');
+  if (qort){
+    if (ORTE.includes(qort)) $('ort').value = qort; else { $('ort').value = ANDERER_ORT; $('ortAnders').value = qort; }
+    objekteZeigen();
+    if (qo){
+      if (bekannt && bekannt[1] === $('ort').value) $('objekt').value = qo;
+      else { if ($('ort').value !== ANDERER_ORT) $('objekt').value = ANDERES_OBJEKT; $('objektAnders').value = qo; }
+      $('objekt').onchange();
+    }
   }
   artWechsel();
 })();
@@ -262,9 +283,10 @@ function pruefen(){
   if (radio('grund') === 'Unfall') mark('f-unfallort', !radio('unfallort')); else $('f-unfallort').classList.remove('bad');
   mark('f-vorname', !v('vorname'));
   mark('f-nachname', !v('nachname'));
-  mark('f-objekt', !v('objekt'));
-  if (v('objekt') === 'Anderes Objekt') mark('f-objektAnders', !v('objektAnders'));
   mark('f-ort', !v('ort'));
+  if (v('ort') === ANDERER_ORT) mark('f-ortAnders', !v('ortAnders')); else $('f-ortAnders').classList.remove('bad');
+  if (v('ort') && v('ort') !== ANDERER_ORT) mark('f-objekt', !v('objekt')); else $('f-objekt').classList.remove('bad');
+  if (!$('f-objektAnders').hidden) mark('f-objektAnders', !v('objektAnders')); else $('f-objektAnders').classList.remove('bad');
   mark('f-seit', !v('seit'));
   mark('f-von', !v('von'));
   mark('f-bis', !v('bis') || (v('von') && v('bis') < v('von')));
@@ -302,12 +324,12 @@ $('sendBtn').onclick = async () => {
       pfade.push(pfad);
     }
     $('prog').hidden = true;
-    const objekt = v('objekt') === 'Anderes Objekt' ? v('objektAnders') : v('objekt');
+    const objekt = objektWert();
     const grad = radio('grad') === 'anders' ? parseInt(v('gradAnders'), 10) || null : parseInt(radio('grad'), 10) || null;
     const eintrag = {
       art: radio('art') || 'erstmeldung', grund: radio('grund') || 'Krankheit',
       unfall_ort: radio('grund') === 'Unfall' ? radio('unfallort') || null : null,
-      vorname: v('vorname'), nachname: v('nachname'), objekt, ort: v('ort'),
+      vorname: v('vorname'), nachname: v('nachname'), objekt, ort: ortWert(),
       arbeitsunfaehig_seit: v('seit') || new Date().toISOString().slice(0,10),
       zeugnis_von: v('von') || null, zeugnis_bis: v('bis') || null, grad,
       zeugnis_dateien: pfade, bemerkung: v('bemerkung') || null
