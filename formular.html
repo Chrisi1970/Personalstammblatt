@@ -1043,16 +1043,29 @@ async function pdfHochladen(ordner){
     body: doc.output('blob')
   });
   if (!res.ok) throw new Error('pdf ' + res.status);
-  let url = '';
+  let url = '', fotos = [];
   try {
     const r = await fetch(SUPABASE_URL + '/functions/v1/pdflink', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: pfad }) });
-    if (r.ok) url = (await r.json()).url || '';
+    if (r.ok){ const j = await r.json(); url = j.url || ''; fotos = j.dateien || []; }
   } catch(e){}
-  return { pfad, url };
+  return { pfad, url, fotos };
 }
 /* Kurze Benachrichtigung per E-Mail an AAAB (FormSubmit). Fehler hier stoppen das Senden nicht. */
 const BENACHRICHTIGUNG_AN = 'mitarbeiter@aaab.ch';
-function benachrichtigen(pdfUrl){
+/* Links zu den Fotos fuer die E-Mail, eine Zeile pro Seite */
+const MAIL_DOKS = [['pass','Pass / ID'],['bewilligung','Bewilligung'],['bank','Bankkarte'],['ahv','AHV-Ausweis'],['pid','Ausweis Partner/in'],['pbew','Bewilligung Partner/in']];
+function fotoFelder(fotos){
+  const o = {};
+  MAIL_DOKS.forEach(([id, label]) => {
+    const f = (fotos || []).filter(x => x.name.startsWith(id + '-')).sort((a, b) => parseInt(a.name.split('-')[1]) - parseInt(b.name.split('-')[1]));
+    if (id === 'pid' && !f.length && !slotAktiv(SLOTS.find(sl => sl.id === 'pid'))) return;
+    if (id === 'pbew' && !f.length) return;
+    if (!f.length){ o[label] = 'nicht hochgeladen'; return; }
+    f.forEach((x, i) => { o[label + (f.length > 1 ? ' Seite ' + (i+1) : '')] = x.url; });
+  });
+  return o;
+}
+function benachrichtigen(pdfUrl, fotos){
   try {
     const name = (v('vorname') + ' ' + v('nachname')).trim() || 'ohne Namen';
     const d = new Date(), pad = n => String(n).padStart(2,'0');
@@ -1069,6 +1082,7 @@ function benachrichtigen(pdfUrl){
         'Formularsprache': LANGNAMES[lang],
         'Noch offen': offenePunkte().join(', ') || 'nichts',
         'PDF ansehen': pdfUrl || 'nicht verfügbar, siehe Supabase',
+        ...fotoFelder(fotos),
         'Hinweis': 'Alle Angaben und Fotos in Supabase, Projekt AAAB Personalblatt Test, Tabelle einsendungen.'
       })
     }).catch(() => {});
@@ -1086,8 +1100,8 @@ $('sendBtn').onclick = async () => {
   try {
     const ordner = ordnerName();
     const dateien = await fotosHochladen(ordner);
-    let pdfUrl = '';
-    try { const pp = await pdfHochladen(ordner); dateien.push(pp.pfad); pdfUrl = pp.url; } catch(e){}
+    let pdfUrl = '', fotoLinks = [];
+    try { const pp = await pdfHochladen(ordner); dateien.push(pp.pfad); pdfUrl = pp.url; fotoLinks = pp.fotos; } catch(e){}
     const res = await fetch(SUPABASE_URL + '/rest/v1/einsendungen', {
       method: 'POST',
       headers: { 'apikey': SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' },
@@ -1095,7 +1109,7 @@ $('sendBtn').onclick = async () => {
     });
     if (!res.ok) throw new Error(res.status);
     gesendet = true; $('sendDone').hidden = false; btn.textContent = t('Gesendet');
-    benachrichtigen(pdfUrl);
+    benachrichtigen(pdfUrl, fotoLinks);
   } catch(e){
     $('sendProg').hidden = true; $('sendErr').textContent = window.claude ? t('In dieser Vorschau ist Senden gesperrt. Bitte öffnen Sie das Formular über den Link chrisi1970.github.io/Personalstammblatt.') : t('Das Senden hat nicht geklappt. Laden Sie das PDF herunter und schicken Sie es per E-Mail an AAAB.'); $('sendErr').hidden = false; btn.disabled = false; btn.textContent = t('SENDEN');
   }
