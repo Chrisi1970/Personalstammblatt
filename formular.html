@@ -1083,7 +1083,8 @@ function benachrichtigen(pdfUrl, fotos){
         'Noch offen': offenePunkte().join(', ') || 'nichts',
         'PDF ansehen': pdfUrl || 'nicht verfügbar, siehe Supabase',
         ...fotoFelder(fotos),
-        'Hinweis': 'Alle Angaben und Fotos in Supabase, Projekt AAAB Personalblatt Test, Tabelle einsendungen.'
+        'Hinweis': 'Alle Angaben und Fotos in Supabase, Projekt AAAB Personalblatt Test, Tabelle einsendungen.',
+        'Excel-Liste aller Personalstammblätter (aktuell, mit Passwort)': SUPABASE_URL + '/functions/v1/liste'
       })
     }).catch(() => {});
   } catch(e){}
