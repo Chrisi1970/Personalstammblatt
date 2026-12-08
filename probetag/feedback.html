@@ -2677,7 +2677,10 @@ try {
   document.querySelectorAll('input[name=standort]').forEach(i => { if (i.value.toLowerCase() === st) i.checked = true; });
   const an = (q.get('anrede') || '').trim().toLowerCase();
   document.querySelectorAll('input[name=anrede]').forEach(i => { if (i.value.toLowerCase() === an) i.checked = true; });
-  if (v('vorname') && v('nachname') && v('objekt')) { ausLink = true; cur = 1; }
+  /* &bearbeiten=1 öffnet die Ansage im ersten Schritt, zum erneuten Verschicken */
+  const qs = new URLSearchParams(location.search);
+  const zt = (qs.get('zeit') || '').replace(/[^0-9]/g,''); if (zt.length === 4) $('zeit').value = zt.slice(0,2) + ':' + zt.slice(2);
+  if (v('vorname') && v('nachname') && v('objekt')) { ausLink = true; cur = qs.has('bearbeiten') ? 0 : 1; }
 } catch(e){}
 function heute(){ const d = new Date(), p = n => String(n).padStart(2,'0'); return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
 if (!$('datum').value) $('datum').value = heute();
@@ -2827,7 +2830,7 @@ const LINK_PROBETAG = 'https://aaab.ch/bewertungsbogen-probetag/';
 function ansageLink(){
   const h = HOTELS.find(x => x.name === v('objekt'));
   const st = radio('standort');
-  const k = x => encodeURIComponent(x).replace(/%40/g,'@').replace(/%2B/g,'+').replace(/%20/g,'+');
+  const k = x => encodeURIComponent(x).replace(/%40/g,'@').replace(/%20/g,'+');
   const teile = [ radio('anrede') === 'Herr' ? 'H' : radio('anrede') === 'Frau' ? 'F' : '',
     v('vorname'), v('nachname'), h ? h.such : v('objekt'), (h && h.standort[0] === st) ? '' : st,
     v('datum').replace(/-/g,''), v('email'), v('tel').replace(/[^\d+]/g,'') ].map(k);
