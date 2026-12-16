@@ -93,6 +93,13 @@ input:focus,textarea:focus,button:focus-visible,.opt input:focus-visible+span{ou
 .hwahl button.on{background:#1f5fae;border-color:#1f5fae;color:#fff;font-weight:600}
 .shareBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .stWahl{display:flex;gap:8px;margin-top:10px}
+.saveBox{margin-top:18px;padding:16px;border-radius:14px;border:2px solid #1e7e34;background:#f1f9f3}
+.saveBox h2{margin:0 0 4px}
+#saveBtn{width:100%;margin-top:10px;font:inherit;font-size:1.1rem;font-weight:700;padding:15px;border:0;border-radius:12px;background:#1e7e34;color:#fff;cursor:pointer}
+#saveBtn:disabled{opacity:.6}
+#saveMsg{margin-top:10px;font-weight:600}
+#saveMsg.ok{color:#1e7e34}
+#saveMsg.err{color:#c62828}
 .stWahl button{flex:1 1 120px;font:inherit;font-weight:600;padding:12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
 .stWahl #stJa.on{background:#1e7e34;border-color:#1e7e34;color:#fff}
 .stWahl #stNein.on{background:#c62828;border-color:#c62828;color:#fff}
@@ -159,6 +166,12 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:22px}
     <div class="row">
       <div class="f"><label for="datum" class="req">Datum des Probetags</label><input type="date" id="datum"></div>
       <div class="f"><label for="zeit">Zeit</label><input type="time" id="zeit" value="09:00"></div>
+    </div>
+    <div class="saveBox notr">
+      <h2>1. Probearbeit speichern</h2>
+      <p class="hint">Speichert die Angaben für die Probetag-Liste. AAAB erhält dazu eine E-Mail an mitarbeiter@aaab.ch.</p>
+      <button type="button" id="saveBtn">✓ Probearbeit speichern</button>
+      <p id="saveMsg" hidden></p>
     </div>
     <div class="share notr">
       <h2>Mail an die Bewerberin</h2>
@@ -2823,6 +2836,20 @@ $('next').onclick = ()=>{ if (pruefe(cur)) show(cur+1); else { const f = steps[c
 $('back').onclick = ()=>show(cur-1);
 /* Einstellen gewählt: direkt weiter zur Kontrolle */
 $('entscheid').addEventListener('change', ()=>{ if (radio('entscheid') === 'Einstellen' && cur === steps.length-2) setTimeout(()=>show(cur+1), 250); });
+/* Gouvernante wählt Einstellen: AAAB sofort per E-Mail informieren (einmal pro Person) */
+$('entscheid').addEventListener('change', ()=>{
+  if (radio('entscheid') !== 'Einstellen') return;
+  const k = 'aaab-einstellen-' + werKey() + '|' + v('datum');
+  try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch(e){}
+  const datum = v('datum').split('-').reverse().join('.');
+  const mail = { _subject: 'Einstellen · ' + v('vorname') + ' ' + v('nachname') + ' · ' + v('objekt') + ' · ' + datum,
+    _template:'table', _captcha:'false',
+    'Bewerber/in': v('vorname') + ' ' + v('nachname'), 'Hotel / Objekt': v('objekt'), 'Standort': radio('standort') || '',
+    'Datum Probetag': datum, 'Gouvernante': v('gouv') || 'keine Angabe',
+    'Entscheid': 'Die Gouvernante hat «Einstellen» gewählt.',
+    'Hinweis': 'Der vollständige Bewertungsbogen folgt, sobald die Gouvernante auf SENDEN tippt.' };
+  fetch('https://formsubmit.co/ajax/' + MELDEN_AN, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(mail) }).catch(() => {});
+});
 
 /* ---------- Probearbeiten an die Gouvernante schicken ---------- */
 if (TESTPHASE) $('testinfo').hidden = false;
@@ -2874,20 +2901,61 @@ function ansageDaten(){
 async function ansageSpeichern(){
   try {
     const d = ansageDaten(); const h = JSON.stringify(d);
-    let a = {}; try { a = JSON.parse(localStorage.getItem(AKEY) || '{}'); } catch(e){}
-    if (a.h === h && a.id) return a;
+    let a = ansageRef();
+    if (a.h === h && a.id) return Object.assign(a, { art: 'gleich' });
+    const war = a.id ? 'geaendert' : 'neu';
     const res = await fetch(SUPABASE_URL + '/rest/v1/rpc/ansage_speichern', { method:'POST', keepalive:true,
       headers:{ 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type':'application/json' },
       body: JSON.stringify({ p_id: a.id || null, p_code: a.code || null, p: d }) });
     if (!res.ok) return null;
     const r = await res.json();
-    a = { id: r.id, code: r.code, h: h, status: a.status || 'Offen' };
+    a = { id: r.id, code: r.code, h: h, wer: werKey(), status: a.status || 'Offen', am: new Date().toISOString() };
     localStorage.setItem(AKEY, JSON.stringify(a));
-    return a;
+    ansageMail(war, d);
+    return Object.assign(a, { art: war });
   } catch(e){ return null; }
 }
-function statusZeigen(){
+/* Gespeicherte Ansage gehört nur zur gleichen Person, sonst neu anlegen */
+function werKey(){ return (v('vorname') + '|' + v('nachname')).toLowerCase(); }
+function ansageRef(){
   let a = {}; try { a = JSON.parse(localStorage.getItem(AKEY) || '{}'); } catch(e){}
+  return (a.wer && a.wer === werKey()) ? a : {};
+}
+function ansageMail(art, d){
+  const datum = d.datum ? d.datum.split('-').reverse().join('.') : '';
+  const name = (d.anrede ? d.anrede + ' ' : '') + d.vorname + ' ' + d.nachname;
+  const mail = { _subject: (art === 'neu' ? 'Neue Probearbeit · ' : 'Geänderte Probearbeit · ') + d.vorname + ' ' + d.nachname + ' · ' + datum + ' · ' + d.objekt,
+    _template:'table', _captcha:'false',
+    'Bewerber/in': name, 'E-Mail': d.email || 'keine Angabe', 'Telefon': d.tel || 'keine Angabe',
+    'Standort': d.standort, 'Hotel / Objekt': d.objekt, 'Adresse': d.adresse || 'keine Angabe',
+    'Datum Probetag': datum, 'Zeit': (d.zeit || '').replace(':','.') + ' Uhr',
+    'Gespeichert am': new Date().toLocaleString('de-CH') };
+  fetch('https://formsubmit.co/ajax/' + MELDEN_AN, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(mail) }).catch(() => {});
+}
+function speicherInfo(a){
+  if (!a || !a.am) { $('saveMsg').hidden = true; $('saveBtn').textContent = '✓ Probearbeit speichern'; return; }
+  const z = new Date(a.am);
+  const p = n => String(n).padStart(2,'0');
+  $('saveMsg').className = 'ok';
+  $('saveMsg').textContent = '✓ Gespeichert am ' + p(z.getDate()) + '.' + p(z.getMonth()+1) + '.' + z.getFullYear() + ' um ' + p(z.getHours()) + '.' + p(z.getMinutes()) + ' Uhr.';
+  $('saveMsg').hidden = false;
+  $('saveBtn').textContent = a.h === JSON.stringify(ansageDaten()) ? '✓ Gespeichert' : 'Änderung speichern';
+}
+$('saveBtn').onclick = async ()=>{
+  if (!ansageBereit()) return;
+  $('saveBtn').disabled = true;
+  const a = await ansageSpeichern();
+  $('saveBtn').disabled = false;
+  if (!a){ $('saveMsg').className = 'err'; $('saveMsg').textContent = 'Speichern hat nicht geklappt. Bitte Internetverbindung prüfen und nochmals tippen.'; $('saveMsg').hidden = false; return; }
+  speicherInfo(a);
+  if (a.art === 'neu') $('saveMsg').textContent += ' AAAB wurde per E-Mail informiert.';
+  if (a.art === 'geaendert') $('saveMsg').textContent += ' Die Änderung ging per E-Mail an AAAB.';
+  if (a.art === 'gleich') $('saveMsg').textContent += ' Es gibt keine neuen Änderungen.';
+};
+['vorname','nachname','email','tel','objekt','adresse','datum','zeit'].forEach(k => $(k).addEventListener('input', ()=> speicherInfo(ansageRef())));
+document.querySelectorAll('input[name=anrede],input[name=standort]').forEach(i => i.addEventListener('change', ()=> speicherInfo(ansageRef())));
+function statusZeigen(){
+  let a = ansageRef();
   $('stJa').classList.toggle('on', a.status === 'Bestätigt');
   $('stNein').classList.toggle('on', a.status === 'Abgesagt');
 }
@@ -2906,7 +2974,7 @@ async function statusSetzen(st){
 }
 $('stJa').onclick = ()=> statusSetzen('Bestätigt');
 $('stNein').onclick = ()=> statusSetzen('Abgesagt');
-statusZeigen();
+statusZeigen(); speicherInfo(ansageRef());
 $('shWa').onclick = ()=>{ if (ansageBereit()){ ansageSpeichern(); window.open('https://wa.me/?text=' + encodeURIComponent(ansageText()), '_blank'); } };
 $('shMail').onclick = ()=>{ if (!ansageBereit()) return;
   ansageSpeichern();
