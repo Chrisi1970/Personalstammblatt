@@ -2929,7 +2929,8 @@ function ansageMail(art, d){
     'Bewerber/in': name, 'E-Mail': d.email || 'keine Angabe', 'Telefon': d.tel || 'keine Angabe',
     'Standort': d.standort, 'Hotel / Objekt': d.objekt, 'Adresse': d.adresse || 'keine Angabe',
     'Datum Probetag': datum, 'Zeit': (d.zeit || '').replace(':','.') + ' Uhr',
-    'Gespeichert am': new Date().toLocaleString('de-CH') };
+    'Gespeichert am': new Date().toLocaleString('de-CH'),
+    'Excel-Liste aller Probearbeiten (aktuell, mit Passwort)': SUPABASE_URL + '/functions/v1/probeliste' };
   fetch('https://formsubmit.co/ajax/' + MELDEN_AN, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(mail) }).catch(() => {});
 }
 function speicherInfo(a){
