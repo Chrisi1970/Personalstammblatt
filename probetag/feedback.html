@@ -169,7 +169,7 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:22px}
     </div>
     <div class="saveBox notr">
       <h2>1. Probearbeit speichern</h2>
-      <p class="hint">Speichert die Angaben für die Probetag-Liste. AAAB erhält dazu eine E-Mail an mitarbeiter@aaab.ch.</p>
+      <p class="hint">Speichert die Angaben für die Probetag-Liste.<span data-mail> AAAB erhält dazu eine E-Mail an mitarbeiter@aaab.ch.</span></p>
       <button type="button" id="saveBtn">✓ Probearbeit speichern</button>
       <p id="saveMsg" hidden></p>
     </div>
@@ -273,7 +273,7 @@ footer{color:var(--muted);font-size:.8rem;text-align:center;margin-top:22px}
       <p class="notice small notr" id="korrHinweis" hidden></p>
       <button type="button" class="btn send notr" id="sendBtn">SENDEN</button>
       <p class="err" id="sendErr" hidden></p>
-      <p class="hint">Mit SENDEN geht der Bewertungsbogen an mitarbeiter@aaab.ch.</p>
+      <p class="hint" data-mail>Mit SENDEN geht der Bewertungsbogen an mitarbeiter@aaab.ch.</p>
     </div>
     <div id="doneView" class="stack" hidden>
       <h1>Vielen Dank</h1>
@@ -2594,6 +2594,12 @@ var qrcode = function() {
 const SUPABASE_URL = 'https://ycpqizlhgnxslsifcupe.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_CQ0kpW9XPPm3vXc0suUzdQ_8v7hQh0J';
 const MELDEN_AN = 'mitarbeiter@aaab.ch';
+/* E-Mails an MELDEN_AN: false = Versand gestoppt (Wunsch Chris, 24.12.2026), true = Versand wieder an. Gespeichert wird immer. */
+const MAILVERSAND = false;
+function melden(mail){
+  if (!MAILVERSAND) return;
+  fetch('https://formsubmit.co/ajax/' + MELDEN_AN, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(mail) }).catch(() => {});
+}
 const LINK_PERSONALBLATT = 'https://aaab.ch/personalstammblatt/';
 /* Link zum Personalstammblatt mit den Angaben aus dem Probetag */
 function stammblattLink(){
@@ -2601,6 +2607,7 @@ function stammblattLink(){
   [['vorname','vorname'],['nachname','nachname'],['email','email'],['tel','tel']].forEach(([k,id]) => { const el = document.getElementById(id); const x = el ? el.value.trim() : ''; if (x) q.set(k, x); });
   const qs = q.toString(); return LINK_PERSONALBLATT + (qs ? '?' + qs : '');
 }
+if (!MAILVERSAND) document.querySelectorAll('[data-mail]').forEach(e => { e.hidden = true; });
 const LOGO = document.querySelector('header img').src;
 const $ = id => document.getElementById(id);
 ['stepinfo','frist1','frist2','summary','doneText','sendErr','formErr','next','back'].forEach(id => $(id).classList.add('notr'));
@@ -2847,7 +2854,7 @@ $('back').onclick = ()=>show(cur-1);
 $('entscheid').addEventListener('change', ()=>{ if (radio('entscheid') === 'Einstellen' && cur === steps.length-2) setTimeout(()=>show(cur+1), 250); });
 /* Gouvernante wählt Einstellen: AAAB sofort per E-Mail informieren (einmal pro Person) */
 $('entscheid').addEventListener('change', ()=>{
-  if (radio('entscheid') !== 'Einstellen') return;
+  if (!MAILVERSAND || radio('entscheid') !== 'Einstellen') return;
   const k = 'aaab-einstellen-' + werKey() + '|' + v('datum');
   try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch(e){}
   const datum = v('datum').split('-').reverse().join('.');
@@ -2857,7 +2864,7 @@ $('entscheid').addEventListener('change', ()=>{
     'Datum Probetag': datum, 'Gouvernante': v('gouv') || 'keine Angabe',
     'Entscheid': 'Die Gouvernante hat «Einstellen» gewählt.',
     'Hinweis': 'Der vollständige Bewertungsbogen folgt, sobald die Gouvernante auf SENDEN tippt.' };
-  fetch('https://formsubmit.co/ajax/' + MELDEN_AN, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(mail) }).catch(() => {});
+  melden(mail);
 });
 
 /* ---------- Probearbeiten an die Gouvernante schicken ---------- */
@@ -2940,7 +2947,7 @@ function ansageMail(art, d){
     'Datum Probetag': datum, 'Zeit': (d.zeit || '').replace(':','.') + ' Uhr',
     'Gespeichert am': new Date().toLocaleString('de-CH'),
     'Excel-Liste aller Probearbeiten (aktuell, mit Passwort)': SUPABASE_URL + '/functions/v1/probeliste' };
-  fetch('https://formsubmit.co/ajax/' + MELDEN_AN, { method:'POST', keepalive:true, headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(mail) }).catch(() => {});
+  melden(mail);
 }
 function speicherInfo(a){
   if (!a || !a.am) { $('saveMsg').hidden = true; $('saveBtn').textContent = '✓ Probearbeit speichern'; return; }
@@ -2958,8 +2965,8 @@ $('saveBtn').onclick = async ()=>{
   $('saveBtn').disabled = false;
   if (!a){ $('saveMsg').className = 'err'; $('saveMsg').textContent = 'Speichern hat nicht geklappt. Bitte Internetverbindung prüfen und nochmals tippen.'; $('saveMsg').hidden = false; return; }
   speicherInfo(a);
-  if (a.art === 'neu') $('saveMsg').textContent += ' AAAB wurde per E-Mail informiert.';
-  if (a.art === 'geaendert') $('saveMsg').textContent += ' Die Änderung ging per E-Mail an AAAB.';
+  if (a.art === 'neu' && MAILVERSAND) $('saveMsg').textContent += ' AAAB wurde per E-Mail informiert.';
+  if (a.art === 'geaendert' && MAILVERSAND) $('saveMsg').textContent += ' Die Änderung ging per E-Mail an AAAB.';
   if (a.art === 'gleich') $('saveMsg').textContent += ' Es gibt keine neuen Änderungen.';
 };
 ['vorname','nachname','email','tel','objekt','adresse','datum','zeit'].forEach(k => $(k).addEventListener('input', ()=> speicherInfo(ansageRef())));
@@ -3140,7 +3147,7 @@ $('sendBtn').onclick = async ()=>{
     if (korrektur) mail['Hinweis'] = 'Korrigierte Fassung. Sie ersetzt die frühere Meldung zu dieser Person.';
     sections().forEach(sec => sec.rows.forEach(([k,val]) => { mail[k] = val || 'keine Angabe'; }));
     if (radio('entscheid') === 'Einstellen') mail['Nächster Schritt'] = 'Link zum Personalstammblatt an die Person schicken: ' + stammblattLink();
-    fetch('https://formsubmit.co/ajax/' + MELDEN_AN, { method:'POST', headers:{ 'Content-Type':'application/json', 'Accept':'application/json' }, body: JSON.stringify(mail) }).catch(() => {});
+    melden(mail);
     gesendet = true;
     $('checkView').hidden = true; $('doneView').hidden = false;
     doneTextSetzen();
